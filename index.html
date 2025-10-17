@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Summary test-seed-1</title>
+
+    <!-- Bootstrap 5 CSS from jsdelivr CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+
+    <style>
+        /* Custom styles for a professional look */
+        body {
+            background-color: #f8f9fa;
+            color: #343a40;
+        }
+        .header-section {
+            background-color: #007bff;
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 0.375rem;
+        }
+        .card {
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15);
+            border: none;
+        }
+        .card-header {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+        .loading-text {
+            color: #6c757d;
+            font-style: italic;
+        }
+        .error-text {
+            color: #dc3545;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main content container -->
+    <div class="container mt-5">
+        <!-- Header Section -->
+        <header class="text-center header-section">
+            <h1 class="display-4">Sales Data Dashboard</h1>
+            <p class="lead">A simple application to summarize sales data.</p>
+        </header>
+
+        <!-- Sales Summary Card -->
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        Total Sales Summary
+                    </div>
+                    <div class="card-body text-center">
+                        <p class="card-text fs-3 mb-0">
+                            <!-- This element will display the calculated total sales -->
+                            <span id="total-sales" class="loading-text">Loading sales data...</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center mt-5 text-muted">
+            <p>&copy; 2023 Sales Summary App. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Bootstrap 5 JavaScript Bundle with Popper from jsdelivr CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <script>
+        // CRITICAL REQUIREMENT: Set the document title as specified
+        document.title = 'Sales Summary test-seed-1';
+
+        // Data URI for data.csv provided in the brief
+        const dataUri = "data:text/csv;base64,cHJvZHVjdCxyZWdpb24sc2FsZXMKV2lkZ2V0LE5vcnRoLDUwMApHYWRnZXQsU291dGgsNzUwClRvb2wsRWFzdCw2MDAKRGV2aWNlLFdlc3QsODUw";
+
+        /**
+         * Parses CSV text into an array of objects.
+         * Each object represents a row, with keys corresponding to column headers.
+         * @param {string} csvText - The raw CSV string.
+         * @returns {Array<Object>} An array of objects representing the CSV data.
+         * @throws {Error} If the CSV data is empty or malformed.
+         */
+        function parseCSV(csvText) {
+            const lines = csvText.trim().split('\n');
+            if (lines.length === 0 || (lines.length === 1 && lines[0].trim() === '')) {
+                throw new Error("Empty or invalid CSV data provided.");
+            }
+
+            const headers = lines[0].split(',').map(header => header.trim());
+            const data = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line === '') continue; // Skip empty lines
+
+                const values = line.split(',').map(value => value.trim());
+
+                // Basic validation: ensure the number of values matches headers
+                if (values.length !== headers.length) {
+                    console.warn(`Skipping malformed row (column count mismatch): "${line}"`);
+                    continue; // Skip rows that don't match header count
+                }
+
+                const row = {};
+                headers.forEach((header, index) => {
+                    row[header] = values[index];
+                });
+                data.push(row);
+            }
+            return data;
+        }
+
+        /**
+         * Initializes the application by fetching, parsing, and displaying sales data.
+         * Includes error handling and loading states.
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            const totalSalesElement = document.getElementById('total-sales');
+
+            // Basic check if the target element exists
+            if (!totalSalesElement) {
+                console.error("Error: Element with ID 'total-sales' not found in the DOM.");
+                return; // Exit if the target element is missing
+            }
+
+            // Set initial loading state
+            totalSalesElement.textContent = 'Loading sales data...';
+            totalSalesElement.classList.add('loading-text');
+
+            try {
+                // 1. Extract base64 content from the data URI
+                const parts = dataUri.split(',');
+                if (parts.length < 2 || !parts[1]) {
+                    throw new Error("Invalid data URI format.");
+                }
+                const base64Content = parts[1];
+
+                // 2. Decode base64 to plain CSV text
+                const csvText = atob(base64Content);
+
+                // 3. Parse the CSV text into structured data
+                const parsedData = parseCSV(csvText);
+
+                let totalSales = 0;
+                let salesColumnFound = false;
+
+                // 4. Check if 'sales' column exists and process data
+                if (parsedData.length > 0 && parsedData[0].hasOwnProperty('sales')) {
+                    salesColumnFound = true;
+                    for (const row of parsedData) {
+                        const salesValue = parseFloat(row.sales);
+                        if (!isNaN(salesValue)) {
+                            totalSales += salesValue;
+                        } else {
+                            console.warn(`Non-numeric sales value encountered for product "${row.product || 'N/A'}": "${row.sales}"`);
+                            // Optionally, you could throw an error or handle it differently
+                        }
+                    }
+                    // Display the total sales, formatted to two decimal places
+                    totalSalesElement.textContent = `Total Sales: $${totalSales.toFixed(2)}`;
+                    totalSalesElement.classList.remove('loading-text');
+                } else {
+                    // Handle case where 'sales' column is missing or no data
+                    const errorMessage = parsedData.length === 0 ?
+                                         'No data found in CSV.' :
+                                         'Error: "sales" column not found in the CSV data.';
+                    totalSalesElement.textContent = errorMessage;
+                    totalSalesElement.classList.remove('loading-text');
+                    totalSalesElement.classList.add('error-text');
+                    console.error(errorMessage);
+                }
+
+            } catch (error) {
+                // Centralized error handling for data processing
+                console.error('Failed to process sales data:', error);
+                totalSalesElement.textContent = `Error: ${error.message}`;
+                totalSalesElement.classList.remove('loading-text');
+                totalSalesElement.classList.add('error-text');
+            }
+        });
+    </script>
+</body>
+</html>
